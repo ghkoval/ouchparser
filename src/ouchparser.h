@@ -1,3 +1,15 @@
+/**
+ * @file OuchParser.h
+ * @author Andriy Koval
+ * @date 2025-02-07
+ * 
+ * @brief Solution for the given test task.
+ * 
+ * @copyright Copyright (c) 2025 Andriy Koval
+ * 
+ * This code is provided for evaluation purposes only as part of a technical assessment.
+ */
+
 #pragma once
 
 #include <iosfwd>
@@ -14,7 +26,7 @@ namespace Ouch
         std::uint64_t executed_shares{0};
     };
 
-    using StreamId = std::uint16_t;
+    using StreamId = std::uint16_t; ///< TCP Stream Identifier
 
     std::map<StreamId, StreamStats> ProcessOuchPacketStream(std::istream& stream, std::size_t read_buffer_size);
 

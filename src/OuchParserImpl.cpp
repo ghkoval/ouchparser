@@ -1,5 +1,18 @@
+/**
+ * @file OuchParserImpl.cpp
+ * @author Andriy Koval
+ * @date 2025-02-07
+ * 
+ * @brief Solution for the given test task.
+ * 
+ * @copyright Copyright (c) 2025 Andriy Koval
+ * 
+ * This code is provided for evaluation purposes only as part of a technical assessment.
+ */
+
 #include "OuchParser.h"
 #include "OuchParserImpl.h"
+#include "OuchByteSwap.h"
 #include "OuchTimer.h"
 
 #include <bit>
@@ -30,27 +43,16 @@ namespace
         return kMsgSize[std::to_underlying(type)];
     }
 
-    // Byteswap convert value from Big endian to native if needed
-    template<std::integral T>
-    constexpr T Byteswap(T value) noexcept
-    {
-        if constexpr (std::endian::native != std::endian::big)
-        {
-            return std::byteswap(value);
-        }
-        return value;
-    }
-
     void Byteswap(PacketCaptureHeaderPtr packet_header)
     {
-        packet_header->stream_identifier = Byteswap(packet_header->stream_identifier);
-        packet_header->packet_length = Byteswap(packet_header->packet_length);
+        Ouch::Byteswap(packet_header->stream_identifier);
+        Ouch::Byteswap(packet_header->packet_length);
     }
 
     void Byteswap(OuchMessageHeaderPtr message_header)
     {
-        message_header->message_length = Byteswap(message_header->message_length);
-        message_header->time_stamp = Byteswap(message_header->time_stamp);
+        Ouch::Byteswap(message_header->message_length);
+        Ouch::Byteswap(message_header->time_stamp);
     }
 
     inline void ProcessMessage(const SystemEventMessage&, StreamStats& stat)
@@ -68,7 +70,8 @@ namespace
     inline void ProcessMessage(const ExecutedMessage& message, StreamStats& stat)
     {
         stat.executed_counter++;
-        stat.executed_shares += Byteswap(message.executed_shares);
+        auto executed_shares = message.executed_shares;
+        stat.executed_shares += Ouch::Byteswap(executed_shares);
     }
     inline void ProcessMessage(const CanceledMessage&, StreamStats& stat)
     {
@@ -113,11 +116,9 @@ OuchParser::ProcessMemoryBlockOutcome OuchParser::ProcessMemoryBlock(MemoryBlock
     }
 
     auto packet_header = MemoryBlockCast<PacketCaptureHeader>(memory_block);
-
     Byteswap(packet_header);
 
     const auto packet_size = packet_header->packet_length + sizeof(PacketCaptureHeader);
-
     if (packet_size > memory_block.size())
     {
         Byteswap(packet_header); // swap it back as we'll return here to read the complete packet content
@@ -143,7 +144,7 @@ bool OuchParser::ProcessStreamData(StreamId stream_id, OuchMessageMemoryBlock ou
 
     if (partial_message.empty())
     {
-        // No partial data was previosuly saved for the stream
+        // No partial data were previosuly saved for the stream. Check if the current is partial.
 
         ouch_message_hdr = MemoryBlockCast<OuchMessageHeader>(ouch_message_data);
 
@@ -159,7 +160,7 @@ bool OuchParser::ProcessStreamData(StreamId stream_id, OuchMessageMemoryBlock ou
     }
     else
     {
-        // There is a partial data available, let's assemble it with the current packet data
+        // There is a partial message available, let's assemble it with the current packet data
 
         complete_message = std::move(partial_message);
         complete_message->insert(complete_message->end(), ouch_message_data.begin(), ouch_message_data.end());
@@ -180,7 +181,7 @@ bool OuchParser::ProcessStreamData(StreamId stream_id, OuchMessageMemoryBlock ou
 
 std::map<StreamId, StreamStats> OuchParser::ProcessOuchPacketStream(std::istream& stream, std::size_t read_buffer_size)
 {
-    Timer timer("OuchParser::ProcessOuchPacketStream");
+    // Timer timer("OuchParser::ProcessOuchPacketStream");
 
     std::vector<std::byte> buffer(read_buffer_size);
     auto bytes_to_read = buffer.size();

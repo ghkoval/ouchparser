@@ -9,11 +9,25 @@ include(FetchContent)
 FetchContent_Declare(
   googletest
   GIT_REPOSITORY https://github.com/google/googletest.git
-  GIT_TAG        release-1.10.0
+  GIT_TAG        release-1.12.1
+)
+
+FetchContent_Declare(
+  googlemock
+  GIT_REPOSITORY https://github.com/google/googletest.git
+  GIT_TAG        release-1.12.1
+)
+
+FetchContent_Declare(
+  benchmark
+  GIT_REPOSITORY https://github.com/google/benchmark.git
+  GIT_TAG        v1.6.0
 )
 
 # Download and make available
-FetchContent_MakeAvailable(googletest)
+# FetchContent_MakeAvailable(googletest)
+FetchContent_MakeAvailable(googlemock)
+FetchContent_MakeAvailable(benchmark)
 
 # Enable testing
 enable_testing()
@@ -31,6 +45,7 @@ else()
 endif()
 
 add_executable(ouchparser
+    src/OuchByteSwap.h
     src/OuchParserImpl.h
     src/OuchParserImpl.cpp
     src/OuchParser.h
@@ -39,6 +54,7 @@ add_executable(ouchparser
 )
 
 add_executable(ouchparser_test
+    src/OuchByteSwap.h
     src/OuchParserImpl.h
     src/OuchParserImpl.cpp
     src/OuchParser.h
@@ -46,12 +62,22 @@ add_executable(ouchparser_test
     src/OuchParserTest.cpp
 )
 
+add_executable(ouchparser_bm
+    src/OuchByteSwap.h
+    src/OuchParserImpl.h
+    src/OuchParserImpl.cpp
+    src/OuchParser.h
+    src/OuchParser.cpp
+    src/OuchParserBenchmark.cpp
+)
+
 target_link_libraries(ouchparser)
-target_link_libraries(ouchparser_test PRIVATE gtest gtest_main)
+target_link_libraries(ouchparser_test PRIVATE gtest gmock_main)
+target_link_libraries(ouchparser_bm PRIVATE benchmark::benchmark)
 
 gtest_discover_tests(ouchparser_test)
 
-install(TARGETS ouchparser ouchparser_test)
+install(TARGETS ouchparser ouchparser_test ouchparser_bm)
 
 install(DIRECTORY data/ DESTINATION ${CMAKE_INSTALL_PREFIX}/bin)
 
