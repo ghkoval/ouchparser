@@ -21,7 +21,7 @@ FetchContent_Declare(
 FetchContent_Declare(
   benchmark
   GIT_REPOSITORY https://github.com/google/benchmark.git
-  GIT_TAG        v1.6.0
+  GIT_TAG        v1.9.1
 )
 
 # Download and make available

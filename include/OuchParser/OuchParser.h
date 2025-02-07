@@ -14,6 +14,7 @@
 
 #include <iosfwd>
 #include <map>
+#include <cstdint>
 namespace Ouch
 {
     struct StreamStats
