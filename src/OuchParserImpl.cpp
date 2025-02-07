@@ -19,6 +19,8 @@
 #include <cassert>
 #include <iostream>
 #include <utility>
+#include <limits>
+#include <algorithm>
 
 using namespace Ouch;
 
@@ -123,9 +125,9 @@ OuchParser::ProcessMemoryBlockOutcome OuchParser::ProcessMemoryBlock(MemoryBlock
         return {std::nullopt, {}, memory_block};
     }
 
-    auto packet_header_ptr = MemoryBlockCast<PacketCaptureHeader>(memory_block);
-    auto stream_id = SafeByteswap<StreamId>(&packet_header_ptr->stream_identifier);
-    auto packet_length = SafeByteswap<std::uint32_t>(&packet_header_ptr->packet_length);
+    auto packet_header_ptr = memory_block.data();
+    auto stream_id = SafeByteswap<StreamId>(packet_header_ptr + offsetof(PacketCaptureHeader, stream_identifier));
+    auto packet_length = SafeByteswap<std::uint32_t>(packet_header_ptr + offsetof(PacketCaptureHeader, packet_length));
 
     const auto packet_size = packet_length + sizeof(PacketCaptureHeader);
     if (packet_size > memory_block.size())
