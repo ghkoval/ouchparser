@@ -12,6 +12,8 @@
 
 #pragma once
 
+#include "OuchProtocol.h"
+
 #include <bit>
 #include <concepts>
 

@@ -10,9 +10,9 @@
  * This code is provided for evaluation purposes only as part of a technical assessment.
  */
 
-#include "OuchParser.h"
-#include "OuchProtocol.h"
-#include "OuchByteSwap.h"
+#include "OuchParser/OuchParser.h"
+
+#include "../src/OuchByteSwap.h"
 
 #include <gtest/gtest.h>
 #include <gmock/gmock.h>

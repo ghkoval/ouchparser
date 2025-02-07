@@ -12,6 +12,8 @@
 
 #pragma once
 
+#include "OuchParser/OuchParser.h"
+
 #include "OuchProtocol.h"
 
 namespace Ouch

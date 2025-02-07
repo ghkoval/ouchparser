@@ -10,10 +10,11 @@
  * This code is provided for evaluation purposes only as part of a technical assessment.
  */
 
-#include "OuchParser.h"
 #include "OuchParserImpl.h"
+
+#include <OuchParser/OuchParser.h>
+#include "OuchParser/OuchTimer.h"
 #include "OuchByteSwap.h"
-#include "OuchTimer.h"
 
 #include <bit>
 #include <cassert>
