@@ -1,8 +1,12 @@
 
 # OUCH protocol message parser v1.0
 
+by Andriy Koval (<gakoval@gmail.com>)
+
 This is a cross-platfrom (Windows/Linux) solution for OUCH protocol message dump parser.
-It collects statistics from the parsed OUCH messages and prints it to standard output:
+It collects statistics from the parsed OUCH messages and prints it to standard output.
+
+The implementation approch is defined by the file data structure, which makes only possible the sequential message processing, so the task is poorly parallizable. Batching messages was considred but it does not make much sense for the task - because the parsing process is I/O-bound, not CPU-bound. Also,  batching would introduce additional memory allocations to hold the batches. That would hardly give us any profit traditionally expected from batching. Hence, I kept is simple, straightforward and efficient - the message is processed in-place, after parsing.
 
 ```plaintext
 PS .\OuchParser\install\windows\release\bin> ./OuchParser.exe
