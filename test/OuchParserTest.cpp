@@ -78,7 +78,8 @@ namespace
     using TestOuchMessages = std::vector<TestOuchMessage>;
 
     const TestOuchMessage kTestAcceptMessage = {
-        {42, sizeof(AcceptedMessage)}, AcceptedMessage{66, PackeType::Sequenced, MessageType::Accepted, 0x11223344}};
+        {42, sizeof(AcceptedMessage)},
+        AcceptedMessage{66, PackeType::Sequenced, MessageType::Accepted, 0x11223344, {}}};
 
     const auto kProtocolExecutedMessage = ExecutedMessage{
         41,
