@@ -79,7 +79,7 @@ namespace
 
     const TestOuchMessage kTestAcceptMessage = {
         {42, sizeof(AcceptedMessage)},
-        AcceptedMessage{66, PackeType::Sequenced, MessageType::Accepted, 0x11223344, {}}};
+        AcceptedMessage{66, PackeType::Sequenced, MessageType::Accepted, 0x1122334455667788, {}}};
 
     const auto kProtocolExecutedMessage = ExecutedMessage{
         41,
@@ -125,15 +125,15 @@ namespace
                 T msg{m}; // Copy to modify/swap bytes
 
                 // Swap common message fields
-                Byteswap(msg.message_length);
-                Byteswap(msg.time_stamp);
+                SafeByteswap<std::uint16_t>(&msg.message_length);
+                SafeByteswap<std::uint64_t>(&msg.time_stamp);
 
                 // Message-specific handling
                 if constexpr (std::is_same_v<T, ExecutedMessage>)
                 {
-                    Byteswap(msg.executed_shares);
-                    Byteswap(msg.executed_price);
-                    Byteswap(msg.match_number);
+                    SafeByteswap<std::uint32_t>(&msg.executed_shares);
+                    SafeByteswap<std::uint32_t>(&msg.executed_price);
+                    SafeByteswap<std::uint64_t>(&msg.match_number);
                 }
 
                 std::size_t start_offset{0};
@@ -145,8 +145,8 @@ namespace
                 }
                 packet_header.packet_length -= sizeof(T) - bytes_count;
 
-                Byteswap(packet_header.stream_identifier);
-                Byteswap(packet_header.packet_length);
+                SafeByteswap<std::uint16_t>(&packet_header.stream_identifier);
+                SafeByteswap<std::uint32_t>(&packet_header.packet_length);
 
                 // serialize packet header
                 const auto rawData1 = reinterpret_cast<const std::byte*>(&packet_header);

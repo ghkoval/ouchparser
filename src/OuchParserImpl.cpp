@@ -78,8 +78,9 @@ namespace
     inline void ProcessMessage(const ExecutedMessage& message, StreamStats& stat)
     {
         stat.executed_counter++;
-        auto executed_shares = message.executed_shares;
-        stat.executed_shares += Ouch::Byteswap(executed_shares);
+
+        Ouch::SafeByteswap<std::uint32_t>(&message.executed_shares);
+        stat.executed_shares += message.executed_shares;
     }
     inline void ProcessMessage(const CanceledMessage&, StreamStats& stat)
     {
