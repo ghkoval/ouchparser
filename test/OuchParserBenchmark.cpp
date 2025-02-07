@@ -10,7 +10,7 @@
  * This code is provided for evaluation purposes only as part of a technical assessment.
  */
 
-#include "OuchParser/OuchParser.h"
+#include <OuchParser/OuchParser.h>
 
 #include <benchmark/benchmark.h>
 
@@ -36,7 +36,7 @@ static void BM_OuchParser(benchmark::State& state)
     }
 }
 
+// Benchmark the different size of read buffers
 BENCHMARK(BM_OuchParser)->RangeMultiplier(4)->Range(1024, 16 * 1024 * 1024)->Unit(benchmark::kMillisecond);
-;
 
 BENCHMARK_MAIN();

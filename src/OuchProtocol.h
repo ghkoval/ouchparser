@@ -3,7 +3,8 @@
  * @author Andriy Koval
  * @date 2025-02-07
  * 
- * @brief Solution for the given test task.
+ * @brief File contains the bare minimum of OUCH specification needed to collect the message statistics.
+ *        Some messages contains opaque data place holders as they are not required to collect the current statistics.
  * 
  * @copyright Copyright (c) 2025 Andriy Koval
  * 
@@ -14,16 +15,6 @@
 
 #include <array>
 #include <cstdint>
-#include <istream>
-#include <limits>
-#include <map>
-#include <optional>
-#include <span>
-#include <tuple>
-#include <unordered_map>
-#include <utility>
-#include <variant>
-#include <vector>
 
 namespace Ouch
 {

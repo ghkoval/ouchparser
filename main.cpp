@@ -13,8 +13,8 @@
 #include <fstream>
 #include <iostream>
 
-#include "OuchParser/OuchParser.h"
-#include "OuchParser/OuchTimer.h"
+#include <OuchParser/OuchParser.h>
+#include <OuchParser/OuchTimer.h>
 
 namespace
 {

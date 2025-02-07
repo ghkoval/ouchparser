@@ -3,7 +3,7 @@
  * @author Andriy Koval
  * @date 2025-02-07
  * 
- * @brief Solution for the given test task.
+ * @brief The public interface implementation
  * 
  * @copyright Copyright (c) 2025 Andriy Koval
  * 

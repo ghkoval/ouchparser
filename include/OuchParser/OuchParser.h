@@ -3,7 +3,7 @@
  * @author Andriy Koval
  * @date 2025-02-07
  * 
- * @brief Solution for the given test task.
+ * @brief The main interface provided to parse OUCH dump and collect statistics
  * 
  * @copyright Copyright (c) 2025 Andriy Koval
  * 
@@ -28,6 +28,13 @@ namespace Ouch
 
     using StreamId = std::uint16_t; ///< TCP Stream Identifier
 
+    /**
+     * @brief The interface to read and parse OUCH dump, and collect statistics
+     * 
+     * @param stream - input stream to read OUCH packets from
+     * @param read_buffer_size - block size in which data are read from @p stream
+     * @return Collected message statistics, ordered by stream identifiers
+     */
     std::map<StreamId, StreamStats> ProcessOuchPacketStream(std::istream& stream, std::size_t read_buffer_size);
 
 } // namespace Ouch

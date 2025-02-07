@@ -11,10 +11,10 @@
  */
 
 #include "OuchParserImpl.h"
+#include "OuchByteSwap.h"
 
 #include <OuchParser/OuchParser.h>
-#include "OuchParser/OuchTimer.h"
-#include "OuchByteSwap.h"
+#include <OuchParser/OuchTimer.h>
 
 #include <bit>
 #include <cassert>
@@ -32,6 +32,37 @@ namespace
     }
 
     auto GetMessageSize(MessageType type)
+    {
+        using enum Ouch::MessageType;
+
+        // Message type is char, i.e the max value would 255.
+        // We use only small subset of that range, however if should be slightly faster than
+        // unordered_map, as it is a real O(1) and more cache friendly.
+        // Given that the function is used very frequently its performance matters.
+        using MessageUnderlyingType = std::underlying_type_t<MessageType>;
+        using MessageTypes = std::array<MessageUnderlyingType, std::numeric_limits<MessageUnderlyingType>::max()>;
+
+        struct MessageTypesHolder
+        {
+            MessageTypesHolder()
+            {
+                message_types[std::to_underlying(SystemEvent)] = 11;
+                message_types[std::to_underlying(Accepted)] = 66;
+                message_types[std::to_underlying(Replaced)] = 80;
+                message_types[std::to_underlying(Executed)] = 41;
+                message_types[std::to_underlying(Canceled)] = 29;
+            }
+
+            MessageTypes message_types;
+        };
+        static MessageTypesHolder holder;
+
+        assert(std::to_underlying(type) >= 0);
+
+        return holder.message_types[std::to_underlying(type)];
+    }
+
+    auto GetMessageSizeUsingHashMap(MessageType type) ///< not used, see optimized version above
     {
         using enum Ouch::MessageType;
         static std::unordered_map<std::underlying_type_t<MessageType>, std::size_t> kMsgSize = {

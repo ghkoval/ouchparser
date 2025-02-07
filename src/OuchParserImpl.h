@@ -3,7 +3,7 @@
  * @author Andriy Koval
  * @date 2025-02-07
  * 
- * @brief Solution for the given test task.
+ * @brief OuchParser helper class that implement OUCH dump parsing, partial record assembling and statistics collection
  * 
  * @copyright Copyright (c) 2025 Andriy Koval
  * 
@@ -12,40 +12,19 @@
 
 #pragma once
 
-#include "OuchParser/OuchParser.h"
+#include <OuchParser/OuchParser.h>
 
 #include "OuchProtocol.h"
 
+#include <span>
+#include <vector>
+#include <unordered_map>
+
 namespace Ouch
 {
-    // 'S' System Event Message
-    // 'A' Accepted Message
-    // 'R' Replaced Message
-    // 'E' Executed Message
-    // 'C' Canceled Message
-
-    // Thread 1: Reader() => MemBlock => Parser(MemBlock) + convert BigEndian ->
-    // PlatformEndian => vector<OuchPacket*>
-
-    /// @brief Parses a raw memory block containing OuchPackets
-    /// @param memory_block Raw memory block containing OuchPackets
-    /// @return Array of OuchPackets and the remaining memory block
-    //std::pair<OuchPackets, std::span<std::byte>> ParseMemoryBlock(std::span<std::byte> memory_block);
-
-    // Thread 2: Parser(vector<OuchPacket*>)
-    // => splitPacketsByStream() => map<streamId, vector<OuchPacket*>>
-    //std::unordered_map<StreamId, OuchPackets> SplitOuchPacketsByStream(OuchPackets&& ouch_packets);
-
-    // Thread 3:
-    // Handler({streamId, vector<OuchPacket>}) => reassemblePackets(ouchPackets) =>
-    // vector<OuchMessage*> => processMessages(ouchMessages) => stats
-    // OuchMessages ReassembleOuchPackets(OuchPackets&& ouch_packets);
-
-    // Another approach - instantly handle packet-by-packet
-    // std::pair<OuchPacketPtr, std::span<std::byte>> GetNextPacket(std::span<std::byte> memory_block);
-
-    //OuchMessage PacketToMessage(OuchPacketPtr packet);
-
+    /**
+     * @brief OuchParser helper class implements OUCH dump parsing, partial record assembling and statistics collection
+     */
     class OuchParser
     {
     public:
@@ -61,26 +40,43 @@ namespace Ouch
         using ProcessMemoryBlockOutcome =
             std::tuple<PacketCaptureHeaderPtr, OuchParser::OuchMessageMemoryBlock, OuchParser::MemoryBlock>;
 
+        /**
+         * @brief Parse one packet at a time from a memory block. 
+         * 
+         * @param memory_block The raw memory block
+         * @return 1) Pointer to the packet header (nullptr if end of memory block is reached)
+         * @return 2) Raw memory block containing the OUCH message (full or partial)
+         * @return 3) The remaining raw memory block to parse on the next iteration
+         */
         ProcessMemoryBlockOutcome ProcessMemoryBlock(MemoryBlock memory_block) const;
+
+        /**
+         * @brief Handles message data (full or partial). 
+         * Remembers partial messages data or merges it with the previsouly saved partial data.
+         * 
+         * @param stream_id Stream identifier from the packet header
+         * @param ouch_message_data Raw memory block provided by @ref ProcessMemoryBlock
+         * @return true if the data are handled succesfully
+         * @return false if error occured during data processing, the data are ignored
+         */
         bool ProcessStreamData(StreamId stream_id, OuchMessageMemoryBlock ouch_message_data);
+
+        /**
+         * @brief Proceess full OUCH message and collects statistics
+         * 
+         * @param message Full OUCH message
+         * @return true if the message is handled succesfully, false - otherwise
+         */
         bool ProcessOuchPacket(OuchMessagePtr message);
 
+        /**
+         * @brief Message cache is requred to store partial message data for a particular stream.
+         */
         std::unordered_map<StreamId, PartialMessage> message_cache_;
+
+        /**
+         * @brief Stream statistics to collect and return upon completion as result of @ref ProcessOuchPacketStream
+         */
         std::unordered_map<StreamId, StreamStats> stream_stat_;
     };
-
-    // https://github.com/boundary/wireshark/blob/master/epan/dissectors/packet-ouch.c#L705
-
-    // vector<StatMessageHandlers> mh;
-    // mh['S'] = SystemEventMessageHandler;
-    // mh['A'] = AcceptedMessageHandler;
-    // mh['Z'] = DefaultMessageHandler; // noop
-
-    // Put all message handlers in a file
-    // SystemEventMessageHandler(OuchMessage* msg)
-    // {
-    //    auto &stat = stats[msg->stream_id];
-    //    stat.system_event_counter++;
-    //}
-    // ....
 } // namespace Ouch

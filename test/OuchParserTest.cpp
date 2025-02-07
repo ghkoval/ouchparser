@@ -10,7 +10,7 @@
  * This code is provided for evaluation purposes only as part of a technical assessment.
  */
 
-#include "OuchParser/OuchParser.h"
+#include <OuchParser/OuchParser.h>
 
 #include "../src/OuchByteSwap.h"
 
@@ -18,7 +18,7 @@
 #include <gmock/gmock.h>
 
 #include <iostream>
-#include <vector>
+#include <variant>
 #include <sstream>
 
 using namespace Ouch;
@@ -63,41 +63,62 @@ namespace
         return true;
     }
 
+    struct PartialMessageLayout
+    {
+        std::size_t offset{0}; // offset from the start of the message
+        std::size_t size{0};   // number of bytes to write to stream
+    };
     struct TestOuchMessage
     {
         PacketCaptureHeader packet_header;
         std::variant<SystemEventMessage, AcceptedMessage, ReplacedMessage, ExecutedMessage, CanceledMessage>
             ouch_message;
+        std::optional<PartialMessageLayout> partial_spec{std::nullopt};
     };
     using TestOuchMessages = std::vector<TestOuchMessage>;
 
     const TestOuchMessage kTestAcceptMessage = {
         {42, sizeof(AcceptedMessage)}, AcceptedMessage{66, PackeType::Sequenced, MessageType::Accepted, 0x11223344}};
 
-    const TestOuchMessage kTestExecutedMessage = {
+    const auto kProtocolExecutedMessage = ExecutedMessage{
+        41,
+        PackeType::Sequenced,
+        MessageType::Executed,
+        0x11223344,
+        {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D'},
+        100,
+        200,
+        'L',
+        300};
+
+    const auto kTestExecutedMessage = TestOuchMessage{{24, sizeof(ExecutedMessage)}, kProtocolExecutedMessage};
+
+    const auto kTestExecutedMessage1_Part1 = TestOuchMessage{
         {24, sizeof(ExecutedMessage)},
-        ExecutedMessage{
-            41,
-            PackeType::Sequenced,
-            MessageType::Executed,
-            0x11223344,
-            {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D'},
-            100,
-            200,
-            'L',
-            300}};
+        kProtocolExecutedMessage,
+        PartialMessageLayout{0, 1}}; // 1 byte in the first record
+    const auto kTestExecutedMessage1_Part2 = TestOuchMessage{
+        {24, sizeof(ExecutedMessage)},
+        kProtocolExecutedMessage,
+        PartialMessageLayout{1, sizeof(ExecutedMessage) - 1}}; // 42 bytes in the follow up record
+
+    const auto kTestExecutedMessage2_Part1 = TestOuchMessage{
+        {24, sizeof(ExecutedMessage)},
+        kProtocolExecutedMessage,
+        PartialMessageLayout{0, sizeof(ExecutedMessage) - 1}}; // 42 bytes in the first record
+    const auto kTestExecutedMessage2_Part2 = TestOuchMessage{
+        {24, sizeof(ExecutedMessage)},
+        kProtocolExecutedMessage,
+        PartialMessageLayout{sizeof(ExecutedMessage) - 1, 1}}; // 1 byte in the last record
 
     // Function to extract raw bytes from a variant and append to a vector<char>
     void AppendRawData(std::vector<std::byte>& buffer, const TestOuchMessage& message)
     {
         auto packet_header{message.packet_header};
-        Byteswap(packet_header.stream_identifier);
-        Byteswap(packet_header.packet_length);
-        const auto rawData = reinterpret_cast<const std::byte*>(&packet_header);
-        buffer.insert(buffer.end(), rawData, rawData + sizeof(packet_header));
+        const auto& partial_spec = message.partial_spec;
 
         std::visit(
-            [&buffer](const auto& m)
+            [&buffer, &partial_spec, &packet_header](const auto& m)
             {
                 using T = std::decay_t<decltype(m)>;
                 T msg{m}; // Copy to modify/swap bytes
@@ -114,8 +135,25 @@ namespace
                     Byteswap(msg.match_number);
                 }
 
-                const auto rawData = reinterpret_cast<const std::byte*>(&msg);
-                buffer.insert(buffer.end(), rawData, rawData + sizeof(msg));
+                std::size_t start_offset{0};
+                std::size_t bytes_count{sizeof(T)};
+                if (partial_spec.has_value())
+                {
+                    start_offset = partial_spec->offset;
+                    bytes_count = partial_spec->size;
+                }
+                packet_header.packet_length -= sizeof(T) - bytes_count;
+
+                Byteswap(packet_header.stream_identifier);
+                Byteswap(packet_header.packet_length);
+
+                // serialize packet header
+                const auto rawData1 = reinterpret_cast<const std::byte*>(&packet_header);
+                buffer.insert(buffer.end(), rawData1, rawData1 + sizeof(packet_header));
+
+                // serialize OUCH message itself
+                auto rawData2 = reinterpret_cast<std::byte*>(&msg) + start_offset;
+                buffer.insert(buffer.end(), rawData2, rawData2 + bytes_count);
             },
             message.ouch_message);
     }
@@ -160,12 +198,30 @@ namespace
         Values(
             TestParams{{kTestAcceptMessage, kTestAcceptMessage}, {{42, StreamStats{0, 2, 0, 0, 0, 0}}}},
 
+            // Test with full records
             TestParams{
                 {kTestAcceptMessage, kTestAcceptMessage, kTestExecutedMessage, kTestAcceptMessage,
                  kTestExecutedMessage},
                 {
                     {42, StreamStats{0, 3, 0, 0, 0, 0}},  // 3 Accept Messages in stream 42
-                    {24, StreamStats{0, 0, 0, 2, 0, 200}} // 2 Accept Messages in stream 24
+                    {24, StreamStats{0, 0, 0, 2, 0, 200}} // 2 Executed Messages in stream 24
+                }},
+            // Test with full records
+            TestParams{
+                {kTestAcceptMessage, kTestAcceptMessage, kTestExecutedMessage, kTestAcceptMessage,
+                 kTestExecutedMessage},
+                {
+                    {42, StreamStats{0, 3, 0, 0, 0, 0}},  // 3 Accept Messages in stream 42
+                    {24, StreamStats{0, 0, 0, 2, 0, 200}} // 2 Executed Messages in stream 24
+                }},
+            // Test with 2 full executed messages and 2 executed messages splitted into partial records
+            TestParams{
+                {kTestAcceptMessage, kTestExecutedMessage1_Part1, kTestAcceptMessage, kTestExecutedMessage1_Part2,
+                 kTestExecutedMessage, kTestExecutedMessage2_Part1, kTestAcceptMessage, kTestExecutedMessage2_Part2,
+                 kTestExecutedMessage},
+                {
+                    {42, StreamStats{0, 3, 0, 0, 0, 0}},  // 3 Accept Messages in stream 42
+                    {24, StreamStats{0, 0, 0, 4, 0, 400}} // 4 Executed Messages in stream 24
                 }}));
 
     TEST_P(OuchValidMessagesTestFixture, ValidOuchMessages)

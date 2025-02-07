@@ -25,15 +25,15 @@ FetchContent_Declare(
 )
 
 # Download and make available
-# FetchContent_MakeAvailable(googletest)
+#FetchContent_MakeAvailable(googletest)
 FetchContent_MakeAvailable(googlemock)
 FetchContent_MakeAvailable(benchmark)
 
 # Enable testing
-enable_testing()
+#enable_testing()
 
 # find_package(GTest REQUIRED)
-include(googletest)
+#include(googletest)
 
 message(CMAKE_SYSTEM_NAME = "${CMAKE_SYSTEM_NAME}")
 
@@ -100,7 +100,7 @@ target_link_libraries(${EXECUTABLE_TARGET_TEST}
         gmock_main
 )
 
-gtest_discover_tests(${PROJECT_NAME}.Test)
+#gtest_discover_tests(${PROJECT_NAME}.Test)
 
 # benchmark
 set(EXECUTABLE_TARGET_BM ${PROJECT_NAME}.Benchmark)
