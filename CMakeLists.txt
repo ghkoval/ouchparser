@@ -41,7 +41,7 @@ message(CMAKE_SYSTEM_NAME = "${CMAKE_SYSTEM_NAME}")
 if(MSVC)
   set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /Zi")
 else()
-  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -p -g")
+  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -p -g -Wall -Wextra -Wpedantic -fsanitize=undefined,address -Werror=stringop-overflow")
 endif()
 
 

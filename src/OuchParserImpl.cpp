@@ -63,31 +63,6 @@ namespace
         return holder.message_types[std::to_underlying(type)];
     }
 
-    auto GetMessageSizeUsingHashMap(MessageType type) ///< not used, see optimized version above
-    {
-        using enum Ouch::MessageType;
-        static std::unordered_map<std::underlying_type_t<MessageType>, std::size_t> kMsgSize = {
-            {std::to_underlying(SystemEvent), 11},
-            {std::to_underlying(Accepted), 66},
-            {std::to_underlying(Replaced), 80},
-            {std::to_underlying(Executed), 41},
-            {std::to_underlying(Canceled), 29}};
-
-        return kMsgSize[std::to_underlying(type)];
-    }
-
-    void Byteswap(PacketCaptureHeaderPtr packet_header)
-    {
-        Ouch::Byteswap(packet_header->stream_identifier);
-        Ouch::Byteswap(packet_header->packet_length);
-    }
-
-    void Byteswap(OuchMessageHeaderPtr message_header)
-    {
-        Ouch::Byteswap(message_header->message_length);
-        Ouch::Byteswap(message_header->time_stamp);
-    }
-
     inline void ProcessMessage(const SystemEventMessage&, StreamStats& stat)
     {
         stat.system_event_counter++;
