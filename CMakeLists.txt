@@ -31,15 +31,19 @@ else()
 endif()
 
 add_executable(ouchparser
-    src/ouchparser.h
-    src/ouchparser.cpp
+    src/OuchParserImpl.h
+    src/OuchParserImpl.cpp
+    src/OuchParser.h
+    src/OuchParser.cpp
     src/main.cpp
 )
 
 add_executable(ouchparser_test
-    src/ouchparser.h
-    src/ouchparser.cpp
-    src/ouchparser_test.cpp
+    src/OuchParserImpl.h
+    src/OuchParserImpl.cpp
+    src/OuchParser.h
+    src/OuchParser.cpp
+    src/OuchParserTest.cpp
 )
 
 target_link_libraries(ouchparser)

@@ -13,7 +13,8 @@
             "binaryDir": "${sourceDir}/build/windows/debug",
             "installDir": "${sourceDir}/install/windows/debug",
             "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "Debug"
+                "CMAKE_BUILD_TYPE": "Debug",
+                "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
             }
         },
         {
@@ -33,7 +34,8 @@
             "binaryDir": "${sourceDir}/build/linux/debug",
             "installDir": "${sourceDir}/install/linux/debug",
             "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "Debug"
+                "CMAKE_BUILD_TYPE": "Debug",
+                "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
             }
         },
         {
