@@ -14,7 +14,6 @@
 #include "OuchByteSwap.h"
 
 #include <OuchParser/OuchParser.h>
-#include <OuchParser/OuchTimer.h>
 
 #include <bit>
 #include <cassert>
@@ -79,8 +78,8 @@ namespace
     {
         stat.executed_counter++;
 
-        Ouch::SafeByteswap<std::uint32_t>(&message.executed_shares);
-        stat.executed_shares += message.executed_shares;
+        auto executed_shares = SafeByteswap<std::uint32_t>(&message.executed_shares);
+        stat.executed_shares += executed_shares;
     }
     inline void ProcessMessage(const CanceledMessage&, StreamStats& stat)
     {
@@ -121,23 +120,23 @@ OuchParser::ProcessMemoryBlockOutcome OuchParser::ProcessMemoryBlock(MemoryBlock
 {
     if (memory_block.size() < sizeof(PacketCaptureHeader))
     {
-        return {nullptr, {}, memory_block};
+        return {std::nullopt, {}, memory_block};
     }
 
-    auto packet_header = MemoryBlockCast<PacketCaptureHeader>(memory_block);
-    Byteswap(packet_header);
+    auto packet_header_ptr = MemoryBlockCast<PacketCaptureHeader>(memory_block);
+    auto stream_id = SafeByteswap<StreamId>(&packet_header_ptr->stream_identifier);
+    auto packet_length = SafeByteswap<std::uint32_t>(&packet_header_ptr->packet_length);
 
-    const auto packet_size = packet_header->packet_length + sizeof(PacketCaptureHeader);
+    const auto packet_size = packet_length + sizeof(PacketCaptureHeader);
     if (packet_size > memory_block.size())
     {
-        Byteswap(packet_header); // swap it back as we'll return here to read the complete packet content
-        return {nullptr, {}, memory_block};
+        return {std::nullopt, {}, memory_block};
     }
 
-    MemoryBlock ouch_msg_memory_block(memory_block.data() + sizeof(PacketCaptureHeader), packet_header->packet_length);
+    MemoryBlock ouch_msg_memory_block(memory_block.data() + sizeof(PacketCaptureHeader), packet_length);
     MemoryBlock remaining_memory_block(memory_block.data() + packet_size, memory_block.size() - packet_size);
 
-    return {packet_header, ouch_msg_memory_block, remaining_memory_block};
+    return {stream_id, ouch_msg_memory_block, remaining_memory_block};
 }
 
 bool OuchParser::ProcessStreamData(StreamId stream_id, OuchMessageMemoryBlock ouch_message_data)
@@ -184,14 +183,11 @@ bool OuchParser::ProcessStreamData(StreamId stream_id, OuchMessageMemoryBlock ou
         }
     }
 
-    Byteswap(ouch_message_hdr);
     return ProcessOuchMessage(static_cast<OuchMessagePtr>(ouch_message_hdr), stream_stat_[stream_id]);
 }
 
 std::map<StreamId, StreamStats> OuchParser::ProcessOuchPacketStream(std::istream& stream, std::size_t read_buffer_size)
 {
-    // Timer timer("OuchParser::ProcessOuchPacketStream");
-
     std::vector<std::byte> buffer(read_buffer_size);
     auto bytes_to_read = buffer.size();
     std::streamsize buffer_start_pos = 0;
@@ -204,15 +200,15 @@ std::map<StreamId, StreamStats> OuchParser::ProcessOuchPacketStream(std::istream
 
         MemoryBlock raw_memory_block(buffer.data(), buffer.size());
         OuchMessageMemoryBlock ouch_msg_memory_block;
-        PacketCaptureHeaderPtr packet{nullptr};
+        std::optional<StreamId> stream_identifier;
         do
         {
-            std::tie(packet, ouch_msg_memory_block, raw_memory_block) = ProcessMemoryBlock(raw_memory_block);
-            if (packet != nullptr)
+            std::tie(stream_identifier, ouch_msg_memory_block, raw_memory_block) = ProcessMemoryBlock(raw_memory_block);
+            if (stream_identifier.has_value())
             {
-                ProcessStreamData(packet->stream_identifier, ouch_msg_memory_block);
+                ProcessStreamData(*stream_identifier, ouch_msg_memory_block);
             }
-        } while (packet != nullptr);
+        } while (stream_identifier.has_value());
 
         // Move the remaining bytes to the beginning of the buffer
         std::ranges::copy(raw_memory_block, buffer.begin());

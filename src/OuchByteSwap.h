@@ -16,6 +16,8 @@
 
 #include <bit>
 #include <concepts>
+#include <cstring>
+#include <tuple>
 
 namespace Ouch
 {
@@ -32,40 +34,29 @@ namespace Ouch
 
     // SafeByteswap handles correclty the misaligned addresses
     template<std::integral T>
-    constexpr void SafeByteswap(void* value) noexcept
+    [[nodiscard]] constexpr T SafeByteswap(const void* value) noexcept
     {
+        T aligned_value{0};
+        std::memcpy(&aligned_value, value, sizeof(T));
+
         if constexpr (std::endian::native != std::endian::big)
         {
-            T alignedValue{0};
-            std::memcpy(&alignedValue, value, sizeof(T));
-            auto swappedValue = std::byteswap(alignedValue);
-            std::memcpy(&value, &swappedValue, sizeof(T));
+            return std::byteswap(aligned_value);
         }
+
+        return aligned_value;
     }
 
     template<std::integral T>
-    constexpr T SafeByteswap(const void* value) noexcept
+    constexpr void SafeByteswapInplace(void* value) noexcept
     {
-        T alignedValue{0};
-        std::memcpy(&alignedValue, value, sizeof(T));
-
         if constexpr (std::endian::native != std::endian::big)
         {
-            return std::byteswap(alignedValue);
+            T aligned_value{0};
+            std::memcpy(&aligned_value, value, sizeof(T));
+
+            auto swapped_value = std::byteswap(aligned_value);
+            std::memcpy(value, &swapped_value, sizeof(T));
         }
-
-        return alignedValue;
-    }
-
-    inline void Byteswap(PacketCaptureHeaderPtr packet_header)
-    {
-        SafeByteswap<std::uint16_t>(&(packet_header->stream_identifier));
-        SafeByteswap<std::uint32_t>(&(packet_header->packet_length));
-    }
-
-    inline void Byteswap(OuchMessageHeaderPtr message_header)
-    {
-        SafeByteswap<std::uint16_t>(&(message_header->message_length));
-        SafeByteswap<std::uint64_t>(&(message_header->time_stamp));
     }
 } // namespace Ouch

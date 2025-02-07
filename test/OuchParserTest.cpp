@@ -125,15 +125,15 @@ namespace
                 T msg{m}; // Copy to modify/swap bytes
 
                 // Swap common message fields
-                SafeByteswap<std::uint16_t>(&msg.message_length);
-                SafeByteswap<std::uint64_t>(&msg.time_stamp);
+                SafeByteswapInplace<std::uint16_t>(&msg.message_length);
+                SafeByteswapInplace<std::uint64_t>(&msg.time_stamp);
 
                 // Message-specific handling
                 if constexpr (std::is_same_v<T, ExecutedMessage>)
                 {
-                    SafeByteswap<std::uint32_t>(&msg.executed_shares);
-                    SafeByteswap<std::uint32_t>(&msg.executed_price);
-                    SafeByteswap<std::uint64_t>(&msg.match_number);
+                    SafeByteswapInplace<std::uint32_t>(&msg.executed_shares);
+                    SafeByteswapInplace<std::uint32_t>(&msg.executed_price);
+                    SafeByteswapInplace<std::uint64_t>(&msg.match_number);
                 }
 
                 std::size_t start_offset{0};
@@ -145,8 +145,8 @@ namespace
                 }
                 packet_header.packet_length -= sizeof(T) - bytes_count;
 
-                SafeByteswap<std::uint16_t>(&packet_header.stream_identifier);
-                SafeByteswap<std::uint32_t>(&packet_header.packet_length);
+                SafeByteswapInplace<std::uint16_t>(&packet_header.stream_identifier);
+                SafeByteswapInplace<std::uint32_t>(&packet_header.packet_length);
 
                 // serialize packet header
                 const auto rawData1 = reinterpret_cast<const std::byte*>(&packet_header);
